@@ -326,9 +326,20 @@
     'yaml-formatter': s => splitLines(s).map(x => x.replace(/\t/g, '  ').trimEnd()).filter((x, i, a) => !(i && !x && !a[i - 1])).join('\n'),
     'hashtag-formatter': s => unique(words(s).map(w => '#' + w.replace(/[^\w\u4e00-\u9fa5]/g, '').replace(/^./, c => c.toUpperCase()))).join(' '),
     'thread-splitter': s => {
-      const max = 280, parts = []; let cur = '';
-      splitLines(s).forEach(line => { if ((cur + '\n' + line).length > max) { parts.push(cur); cur = line; } else cur += (cur ? '\n' : '') + line; });
-      if (cur) parts.push(cur);
+      // 按国内平台常见正文上限（约 1000 字）分段；超长单行也会按字数切开
+      const max = 1000, parts = [];
+      const push = t => { t = t.replace(/\n+$/, ''); if (t) parts.push(t); };
+      let cur = '';
+      splitLines(s).forEach(line => {
+        if (line.length > max) {
+          push(cur); cur = '';
+          for (let i = 0; i < line.length; i += max) push(line.slice(i, i + max));
+          return;
+        }
+        if ((cur ? cur.length + 1 + line.length : line.length) > max) { push(cur); cur = line; }
+        else cur += (cur ? '\n' : '') + line;
+      });
+      push(cur);
       return parts.map((p, i) => `${i + 1}/${parts.length}\n${p}`).join('\n\n───\n\n');
     },
     'svg-inspector': s => {
@@ -355,6 +366,7 @@
       if (window.StudioEngines && window.StudioEngines.handles(tool.slug)) return window.StudioEngines.mount(tool, root);
       const s = tool.slug;
       if (s === 'image-pixelate' || s === 'image-redact') return renderRegionRedact(s, root);
+      if (s === 'social-character-counter') return renderSocialCharCounter(root);
       if (TEXT_SET.has(s)) return renderTextOp(s, root, tool);
       if (DIFF_SET.has(s)) return renderDiff(s, root);
       if (JSON_SET.has(s)) return renderJson(s, root);
@@ -454,6 +466,39 @@
     $('#diffRun', root).onclick = run;
     $('#diffCopy', root).onclick = () => copy($('#diffOut', root).textContent);
     ['diffA', 'diffB'].forEach(id => $('#' + id, root).addEventListener('input', () => { clearTimeout(root._t); root._t = setTimeout(run, 250); }));
+  }
+
+  // 国内新媒体平台常见字数上限（以发布页面当前规则为准）
+  const SOCIAL_LIMITS = [
+    ['小红书', '标题', 20], ['小红书', '正文', 1000],
+    ['微博', '正文', 2000],
+    ['抖音', '作品描述', 1000],
+    ['哔哩哔哩', '视频标题', 80], ['哔哩哔哩', '视频简介', 2000],
+    ['微信视频号', '描述', 1000],
+    ['微信公众号', '标题', 64], ['微信公众号', '摘要', 120],
+    ['知乎', '问题标题', 100],
+    ['快手', '作品描述', 1000]
+  ];
+  function renderSocialCharCounter(root) {
+    root.innerHTML = `
+      <div class="field"><label>粘贴文案，实时对照国内平台字数上限</label><textarea id="sccIn" placeholder="在这里输入或粘贴标题、正文或文案…"></textarea></div>
+      <div class="stat-row" id="sccStats"></div>
+      <div class="legal-table" style="margin-top:16px"><table><thead><tr><th>平台</th><th>位置</th><th>当前 / 上限</th><th>状态</th></tr></thead><tbody id="sccRows"></tbody></table></div>
+      <div class="notice" style="margin-top:14px">按字符计数（中文、字母、标点各计 1 字，换行也计入）。表格用当前输入的整段文字与各位置上限对比；只检查标题时，请单独粘贴标题。各平台规则可能调整，请以发布页面当前提示为准。</div>`;
+    const run = () => {
+      const v = $('#sccIn', root).value;
+      const n = [...v].length, noSpace = [...v.replace(/\s/g, '')].length;
+      const cn = (v.match(/[\u4e00-\u9fa5]/g) || []).length, bytes = new Blob([v]).size;
+      $('#sccStats', root).innerHTML = [
+        ['字符', n], ['不含空白', noSpace], ['中文字', cn], ['UTF-8 字节', bytes]
+      ].map(([k, x]) => `<div class="stat"><b>${x}</b><small>${k}</small></div>`).join('');
+      $('#sccRows', root).innerHTML = SOCIAL_LIMITS.map(([p, f, lim]) => {
+        const over = n - lim;
+        return `<tr><td>${esc(p)}</td><td>${esc(f)}</td><td>${n} / ${lim}</td><td>${over > 0 ? `<span class="scc-over">⚠ 超出 ${over} 字</span>` : '<span class="scc-ok">✓ 可容纳</span>'}</td></tr>`;
+      }).join('');
+    };
+    $('#sccIn', root).addEventListener('input', run);
+    run();
   }
 
   function renderFallback(tool, root) {
@@ -1446,7 +1491,25 @@
   }
 
   // ---------- 生成器 ----------
-  const GEN_SET = new Set(['qr-generator','vcard-qr','barcode-generator','placeholder-image','mock-data-generator','mock-json','mock-csv','code-to-image','favicon-generator','text-favicon','image-to-ico','app-icon-generator','sprite-sheet-generator','gif-maker','gif-maker-media','amount-in-words','social-image-maker','social-image-resizer','instagram-post-image','instagram-story-image','x-post-image','x-header-image','linkedin-post-image','linkedin-banner-image','youtube-thumbnail-image','youtube-banner-image','og-image-maker','profile-picture-maker']);
+  // 国内新媒体平台常用尺寸（宽 × 高），供封面/配图类生成器使用
+  const SOCIAL_SIZES = {
+    'xiaohongshu-cover-image': [1080, 1440], 'xiaohongshu-vertical-image': [1080, 1920],
+    'weibo-post-image': [1200, 800], 'weibo-cover-image': [1920, 640],
+    'douyin-cover-image': [1080, 1440], 'douyin-banner-image': [1125, 633],
+    'bilibili-cover-image': [1146, 717], 'bilibili-banner-image': [2560, 400],
+    'og-image-maker': [1200, 630], 'social-image-maker': [1200, 630], 'profile-picture-maker': [512, 512]
+  };
+  const SOCIAL_PRESETS = [
+    ['小红书封面 1080×1440', 1080, 1440], ['小红书竖版长图 1080×1920', 1080, 1920],
+    ['微博配图 1200×800', 1200, 800], ['微博主页封面 1920×640', 1920, 640],
+    ['抖音视频封面 1080×1440', 1080, 1440], ['抖音主页背景 1125×633', 1125, 633],
+    ['哔哩哔哩视频封面 1146×717', 1146, 717], ['哔哩哔哩空间头图 2560×400', 2560, 400],
+    ['微信视频号封面 1080×1260', 1080, 1260], ['微信公众号首图 900×383', 900, 383],
+    ['快手视频封面 1080×1440', 1080, 1440], ['知乎专栏封面 1200×675', 1200, 675],
+    ['通用链接预览图 1200×630', 1200, 630]
+  ];
+  const SOCIAL_IMAGE_SET = new Set([...Object.keys(SOCIAL_SIZES), 'social-image-resizer']);
+  const GEN_SET = new Set(['qr-generator','vcard-qr','barcode-generator','placeholder-image','mock-data-generator','mock-json','mock-csv','code-to-image','favicon-generator','text-favicon','image-to-ico','app-icon-generator','sprite-sheet-generator','gif-maker','gif-maker-media','amount-in-words', ...SOCIAL_IMAGE_SET]);
   function renderGenerator(s, root) {
     if (['qr-generator', 'vcard-qr'].includes(s)) {
       root.innerHTML = `<div class="grid-2">
@@ -1468,12 +1531,12 @@
       $('#qrSvg', root).onclick = () => { const v = $('#qrText', root).value || '方寸工坊'; if (window.QRCode) QRCode.toString(v, { type: 'svg', color: { dark: $('#qrFg', root).value, light: $('#qrBg', root).value } }).then(svg => downloadText(svg, 'qrcode.svg', 'image/svg+xml')); };
       setTimeout(run, 60); return;
     }
-    if (['placeholder-image', 'code-to-image', 'favicon-generator', 'text-favicon', 'image-to-ico', 'app-icon-generator', 'sprite-sheet-generator', 'gif-maker', 'gif-maker-media'].includes(s) || s.includes('post-image') || ['social-image-maker', 'social-image-resizer', 'instagram-story-image', 'x-header-image', 'linkedin-post-image', 'linkedin-banner-image', 'youtube-thumbnail-image', 'youtube-banner-image', 'og-image-maker', 'profile-picture-maker'].includes(s)) {
-      const sizes = { 'instagram-post-image': [1080, 1080], 'instagram-story-image': [1080, 1920], 'x-post-image': [1600, 900], 'x-header-image': [1500, 500], 'linkedin-post-image': [1200, 627], 'linkedin-banner-image': [1584, 396], 'youtube-thumbnail-image': [1280, 720], 'youtube-banner-image': [2560, 1440], 'og-image-maker': [1200, 630], 'social-image-maker': [1200, 630], 'profile-picture-maker': [512, 512] };
-      const def = sizes[s] || [800, 600];
+    if (['placeholder-image', 'code-to-image', 'favicon-generator', 'text-favicon', 'image-to-ico', 'app-icon-generator', 'sprite-sheet-generator', 'gif-maker', 'gif-maker-media'].includes(s) || SOCIAL_IMAGE_SET.has(s)) {
+      const def = SOCIAL_SIZES[s] || [800, 600];
       root.innerHTML = `
         <div class="grid-2">
           <div>
+            ${(s === 'social-image-maker' || s === 'social-image-resizer') ? `<div class="field"><label>平台尺寸预设</label><select id="gPreset">${SOCIAL_PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('')}</select></div>` : ''}
             <div class="field-row"><label>宽 <input type="number" id="gW" value="${def[0]}" style="width:100px"></label><label>高 <input type="number" id="gH" value="${def[1]}" style="width:100px"></label></div>
             <div class="field"><label>标题</label><input type="text" id="gTitle" value="方寸工坊"></div>
             <div class="field"><label>副标题</label><input type="text" id="gSub" value="浏览器本地工具 · 文件不上传"></div>
@@ -1509,6 +1572,8 @@
         }
         const box = $('#gPrev', root); box.innerHTML = ''; c.style.maxWidth = '100%'; c.style.maxHeight = '360px'; box.appendChild(c);
       };
+      const presetSel = $('#gPreset', root);
+      if (presetSel) presetSel.onchange = () => { const p = SOCIAL_PRESETS[+presetSel.value]; if (p) { $('#gW', root).value = p[1]; $('#gH', root).value = p[2]; run(); } };
       $('#gRun', root).onclick = run;
       $('#gDl', root).onclick = () => { const c = $('#gPrev canvas', root); if (c) c.toBlob(b => download(b, s + '.png')); };
       setTimeout(run, 60); return;

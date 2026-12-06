@@ -691,7 +691,7 @@
   // ============ 图片缩放（像素 / 百分比 / 预设） ============
   function mountImageResize(root) {
     const state = { img: null, file: null, mode: 'pixels', w: 0, h: 0, lock: true, format: 'same', quality: 90 };
-    const presets = [['4K', 3840, 2160], ['1080p', 1920, 1080], ['720p', 1280, 720], ['方形', 1080, 1080], ['竖版 4:5', 1080, 1350], ['故事 9:16', 1080, 1920], ['QQ 图片', 1200, 800], ['头像', 512, 512]];
+    const presets = [['4K', 3840, 2160], ['1080p', 1920, 1080], ['720p', 1280, 720], ['方形', 1080, 1080], ['竖版 4:5', 1080, 1350], ['竖屏 9:16', 1080, 1920], ['横图 3:2', 1200, 800], ['头像', 512, 512]];
     root.innerHTML = `
       <div class="studio" id="studio">
         <div class="studio-top"><div class="studio-title"><strong>图片缩放</strong><span id="stFile">尚未选择图片</span></div>

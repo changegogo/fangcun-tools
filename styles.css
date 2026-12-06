@@ -363,3 +363,7 @@ body.modal-open .toast.show{transform:translate(-50%,0)}
 .rr-canvas-box canvas{display:block;max-width:100%;height:auto;cursor:crosshair;touch-action:none;border-radius:2px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .rr-empty{position:absolute;font-size:13px;color:var(--muted);pointer-events:none}
 .rr-empty[hidden]{display:none}
+/* 社媒字数统计：平台上限对照 */
+.scc-ok{color:var(--teal);font-weight:600;white-space:nowrap}
+.scc-over{color:var(--accent);font-weight:600;white-space:nowrap}
+#sccRows td:first-child{color:var(--ink);font-weight:600}
