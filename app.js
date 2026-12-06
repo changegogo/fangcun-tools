@@ -78,7 +78,7 @@
         <p>图片、PDF、表格、文字、代码、设计与音视频——打开网页就能用。文件始终留在你的设备里，不上传、不排队、不留痕迹。</p>
         <div class="hero-stats">
           <div><b>${allTools.length}</b><small>款工具</small></div>
-          <div><b>10</b><small>个分类</small></div>
+          <div><b>${D.categories.length}</b><small>个分类</small></div>
           <div><b>0</b><small>文件上传</small></div>
           <div><b>100%</b><small>浏览器本地运行</small></div>
         </div>
