@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方寸工坊 · 浏览器本地工具箱</title>
+<meta name="description" content="540+ 款中文在线工具，图片、PDF、数据、文字、设计、音视频，全部在你的浏览器里本地处理，文件不上传。">
+<link rel="stylesheet" href="styles.css?v=9">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23c3402f'/><g stroke='white' stroke-width='2.8' fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M8 13.5 H24'/><path d='M16.5 7.5 V22 Q16.5 25 13.5 25 H10'/></g><circle cx='23.5' cy='7.8' r='1.8' fill='white'/></svg>">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="返回首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="28" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="2.6"/>
+          <path d="M8 13.5 H24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M16.5 7.5 V22 Q16.5 25 13.5 25 H10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="23.5" cy="7.8" r="1.9" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>方寸工坊</strong><small>浏览器本地工具箱</small></span>
+    </a>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input id="globalSearch" type="search" placeholder="搜索工具，例如：图片压缩 / PDF 合并 / base64" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+    <nav class="top-actions">
+      <a class="top-link nav-link" data-nav="home" href="#/" title="首页"><i>⌂</i><span>首页</span></a>
+      <a class="top-link nav-link" data-nav="recent" href="#/recent" title="最近使用"><i>◷</i><span>最近使用</span></a>
+      <a class="top-link nav-link" data-nav="favorites" href="#/favorites" title="我的收藏"><i>☆</i><span>我的收藏</span></a>
+      <button class="icon-btn" id="themeToggle" title="切换深浅主题" aria-label="切换主题">◐</button>
+      <button class="top-link" id="contactBtn">✦ 联系</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="side-primary">
+        <a href="#/" data-nav="home"><span>⌂</span>首页</a>
+        <a href="#/recent" data-nav="recent"><span>◷</span>最近使用</a>
+        <a href="#/favorites" data-nav="favorites"><span>☆</span>我的收藏</a>
+        <a href="#/contact"><span>✦</span>联系我们</a>
+      </nav>
+      <div class="side-label">工具分类</div>
+      <nav id="categoryNav"></nav>
+      <div class="side-note">
+        <strong>本地处理</strong>
+        <p>文件只留在你的设备里，不会上传到任何服务器。</p>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-main">
+      <span>方寸工坊 · 文件不出浏览器 · 全部工具免费使用</span>
+      <nav class="footer-links">
+        <a href="#/privacy">隐私说明</a>
+        <a href="#/disclaimer">免责声明</a>
+        <a href="#/licenses">开源许可</a>
+        <a href="#/contact">联系我们</a>
+      </nav>
+    </div>
+    <div class="footer-beian" id="footerBeian"></div>
+  </footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-mask" id="contactModal" hidden>
+  <div class="contact-card" role="dialog" aria-modal="true" aria-label="联系我们">
+    <button class="contact-close" id="contactClose" aria-label="关闭">×</button>
+    <div class="contact-eyebrow">关注我们</div>
+    <h2 id="contactTitle">在小红书找到我们</h2>
+    <p class="contact-desc" id="contactDesc"></p>
+    <div class="contact-qr" id="contactQr"></div>
+    <div class="contact-handle" id="contactHandle"></div>
+    <div class="contact-feedback" id="contactFeedback" hidden>
+      <strong>问题与反馈</strong>
+      <span id="contactFeedbackText"></span>
+    </div>
+    <a class="btn btn-primary contact-open" id="contactOpen" href="#">复制小红书号</a>
+    <div class="contact-tip" id="contactTip">用小红书扫一扫，或复制小红书号搜索</div>
+  </div>
+</div>
+
+<script src="vendor/qrcode.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/avif-enc.js"></script>
+<script>if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';</script>
+<script src="data.js"></script>
+<script src="engines.js?v=9"></script>
+<script src="studio.js?v=7"></script>
+<script src="extra.js?v=2"></script>
+<script src="media.js?v=3"></script>
+<script src="app.js?v=9"></script>
+</body>
+</html>
