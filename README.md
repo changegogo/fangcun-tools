@@ -133,7 +133,7 @@ assets/             小红书二维码等图片
 使用中遇到问题，或有其他建议与疑问，都欢迎在小红书私信或评论区反馈，我们会尽快查看。
 
 <p align="center">
-  <img src="assets/xhs-qr.jpg" width="220" alt="来财AI 小红书二维码">
+  <img src="https://changegogo.github.io/fangcun-tools/assets/xhs-qr.jpg" width="220" alt="来财AI 小红书二维码">
 </p>
 
 <p align="center">
